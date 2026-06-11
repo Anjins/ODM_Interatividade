@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>typo → jazz · phone cam</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #4DAD31; --yellow: #FBEA01; --red: #E3261D;
+      --pink: #FE159C; --white: #EDEDED; --black: #0a0a0a;
+      --bg: #0d0d0d; --border: #1e1e1e; --muted: #3a3a3a;
+    }
+    body {
+      background: var(--bg); color: var(--white);
+      font-family: monospace; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 1.5rem; padding: 2rem;
+    }
+    .logo { font-size: 0.7rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+    .status {
+      font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+      display: flex; align-items: center; gap: 0.5rem; color: var(--muted);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0;
+    }
+    .dot.ready   { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.loading { background: var(--yellow); animation: blink 1s infinite; }
+    .dot.live    { background: var(--pink); box-shadow: 0 0 6px var(--pink); animation: blink 0.5s infinite; }
+    .dot.error   { background: var(--red); }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    video {
+      width: 100%; max-width: 400px;
+      border: 1px solid var(--border); background: var(--black);
+      aspect-ratio: 4/3; object-fit: cover; display: block;
+    }
+    .hint { font-size: 0.58rem; color: var(--muted); letter-spacing: 0.06em; text-align: center; max-width: 280px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="logo">typo → jazz · phone</div>
+  <video id="preview" autoplay playsinline muted></video>
+  <div class="status"><div class="dot loading" id="dot"></div><span id="msg">starting camera…</span></div>
+  <div class="hint">keep this page open and in view — your desktop will use this camera feed</div>
+
+<script>
+const dot = document.getElementById("dot");
+const msg = document.getElementById("msg");
+
+function setStatus(text, state) {
+  msg.textContent = text;
+  dot.className = "dot " + state;
+}
+
+const WS_URL = `wss://${location.host}`;
+let ws, pc;
+
+async function start() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+  } catch (e) {
+    setStatus("camera denied: " + e.name, "error");
+    return;
+  }
+  document.getElementById("preview").srcObject = stream;
+  setStatus("connecting to desktop…", "loading");
+
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: "register", role: "phone" }));
+    setStatus("waiting for desktop…", "loading");
+  };
+
+  ws.onmessage = async ({ data }) => {
+    const msg = JSON.parse(data);
+
+    if (msg.type === "peer-ready") {
+      pc = createPC(stream);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      ws.send(JSON.stringify({ type: "offer", sdp: pc.localDescription }));
+      setStatus("negotiating…", "loading");
+    }
+
+    if (msg.type === "answer") {
+      await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+    }
+
+    if (msg.type === "candidate" && msg.candidate) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
+    }
+
+    if (msg.type === "peer-gone") {
+      setStatus("desktop disconnected", "error");
+    }
+  };
+
+  ws.onerror = () => setStatus("server error", "error");
+  ws.onclose = () => setStatus("disconnected", "error");
+}
+
+function createPC(stream) {
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.onicecandidate = ({ candidate }) => {
+    if (candidate) ws.send(JSON.stringify({ type: "candidate", candidate }));
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") setStatus("streaming ◉ live", "live");
+    if (pc.connectionState === "failed")    setStatus("connection failed", "error");
+  };
+  return pc;
+}
+
+start();
+</script>
+</body>
+</html>

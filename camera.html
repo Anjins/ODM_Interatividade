@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>typo → jazz · camera</title>
+  <style>
+    @font-face {
+      font-family: 'PPValve';
+      src: url('PPValve-PlainMedium.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #E3261D;
+      --blue:   #0488C1;
+      --yellow: #FBEA01;
+      --orange: #F47D21;
+      --green:  #4DAD31;
+      --pink:   #FE159C;
+      --white:  #EDEDED;
+      --black:  #0a0a0a;
+      --bg:     #0d0d0d;
+      --surface:#111111;
+      --border: #1e1e1e;
+      --muted:  #3a3a3a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'PPValve', monospace, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    nav {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo svg { width: 160px; height: auto; }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0;
+    }
+
+    .nav-tab {
+      font-family: 'PPValve', monospace, sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.45rem 1rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .nav-tab + .nav-tab { border-left: none; }
+    .nav-tab:hover { color: var(--white); border-color: var(--white); }
+    .nav-tab.active { background: var(--surface); color: var(--pink); border-color: var(--pink); }
+
+    main {
+      flex: 1;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .phone-connect {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .phone-url-input {
+      font-family: monospace;
+      font-size: 0.65rem;
+      padding: 0.4rem 0.6rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--white);
+      width: 220px;
+      outline: none;
+    }
+
+    .phone-url-input::placeholder { color: var(--muted); }
+
+    .phone-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .phone-dot.waiting  { background: var(--yellow); animation: blink 1s ease-in-out infinite; }
+    .phone-dot.live     { background: var(--pink);   box-shadow: 0 0 5px var(--pink); animation: blink 0.5s ease-in-out infinite; }
+    .phone-dot.error    { background: var(--red); }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+    .phone-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .camera-section {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .camera-pane {
+      flex: 1 1 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .camera-frame {
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--black);
+      aspect-ratio: 4/3;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #videoEl {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      color: var(--muted);
+    }
+
+    .camera-placeholder-icon {
+      width: 48px;
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .camera-placeholder-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .corner-tl, .corner-tr, .corner-bl, .corner-br {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: rgba(237,237,237,0.4);
+      border-style: solid;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .corner-tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+    .corner-tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+    .corner-bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+    .corner-br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+    .camera-frame.live .corner-tl,
+    .camera-frame.live .corner-tr,
+    .camera-frame.live .corner-bl,
+    .camera-frame.live .corner-br { opacity: 1; }
+
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.05s;
+    }
+    .flash-overlay.flash { opacity: 0.8; }
+
+    .cam-controls {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: 'PPValve', monospace, sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--white); color: var(--white); }
+    .btn:disabled { opacity: 0.2; cursor: default; }
+
+    .btn-connect { border-color: var(--yellow); color: var(--yellow); }
+    .btn-connect:hover:not(:disabled) { background: var(--yellow); color: var(--black); }
+
+    .btn-capture { border-color: var(--pink); color: var(--pink); font-size: 0.85rem; padding: 0.6rem 1.6rem; }
+    .btn-capture:hover:not(:disabled) { background: var(--pink); color: var(--white); }
+
+    .btn-play  { border-color: var(--green); color: var(--green); }
+    .btn-play:hover:not(:disabled)  { background: var(--green); color: var(--black); }
+
+    .btn-stop  { border-color: var(--red); color: var(--red); }
+    .btn-stop:hover:not(:disabled)  { background: var(--red); color: var(--white); }
+
+    .btn-export { border-color: var(--blue); color: var(--blue); }
+    .btn-export:hover:not(:disabled) { background: var(--blue); color: var(--white); }
+
+    .divider { width: 1px; height: 22px; background: var(--border); margin: 0 0.1rem; }
+
+    .canvas-wrap {
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .canvas-label { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .canvas-meta  { font-size: 0.6rem; letter-spacing: 0.08em; color: var(--muted); }
+
+    #outputCanvas { display: block; width: 100%; height: auto; background: var(--black); }
+
+    .legend-bar {
+      display: flex; gap: 2rem; flex-wrap: wrap;
+      padding: 0.9rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-group { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+
+    .legend-title {
+      font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--border); margin-right: 0.2rem;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+    .legend-item span { font-size: 0.62rem; color: var(--muted); }
+
+    .legend-dur-bar {
+      height: 10px;
+      background: var(--muted);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .play-controls {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 160px; gap: 0.6rem; border: 1px dashed var(--border);
+    }
+    .empty-label { font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .empty-sub   { font-size: 0.55rem; color: var(--border); }
+
+    .color-hint {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .color-hint-label {
+      font-size: 0.55rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 0.3rem;
+    }
+    .swatch {
+      width: 16px; height: 16px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .swatch-item {
+      display: flex; align-items: center; gap: 0.3rem;
+    }
+    .swatch-item span {
+      font-size: 0.55rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.9rem 1rem; }
+      main { padding: 1rem; }
+      .btn-capture { font-size: 0.8rem; padding: 0.7rem 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <svg viewBox="0 0 1626 916" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M1299.94 609.474C1316.22 609.474 1331.83 615.941 1343.34 627.452C1354.85 638.963 1361.32 654.575 1361.32 670.854C1361.32 670.856 1361.32 670.856 1361.32 670.857C1361.32 687.136 1354.85 702.749 1343.34 714.26C1331.83 725.771 1316.22 732.238 1299.94 732.238C1225 732.238 1108.12 732.238 1108.12 732.238L1108.12 609.474L1299.94 609.474Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M1169.5 862.671C1153.22 862.671 1137.6 856.204 1126.09 844.693C1114.58 833.182 1108.12 817.57 1108.12 801.291C1108.12 801.29 1108.12 801.289 1108.12 801.288C1108.12 785.009 1114.58 769.397 1126.09 757.886C1137.6 746.375 1153.22 739.908 1169.5 739.908C1244.43 739.908 1361.31 739.908 1361.31 739.908L1361.31 862.671L1169.5 862.671Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M1433.41 862.674C1417.13 862.674 1401.52 856.207 1390.01 844.696C1378.5 833.185 1372.03 817.573 1372.03 801.294C1372.03 801.293 1372.03 801.292 1372.03 801.291C1372.03 785.012 1378.5 769.4 1390.01 757.889C1401.52 746.378 1417.13 739.911 1433.41 739.911C1508.35 739.911 1625.23 739.911 1625.23 739.911V862.674H1433.41Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M1563.85 609.477C1580.13 609.477 1595.74 615.944 1607.25 627.455C1618.77 638.966 1625.23 654.578 1625.23 670.857C1625.23 670.858 1625.23 670.859 1625.23 670.86C1625.23 687.139 1618.77 702.752 1607.25 714.263C1595.74 725.773 1580.13 732.24 1563.85 732.24C1488.91 732.24 1372.03 732.24 1372.03 732.24V609.477H1563.85Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M833.484 739.703C831.587 807.951 775.587 862.776 706.884 862.776C638.181 862.776 582.182 807.951 580.285 739.703H833.484Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M756.253 732.293C722.34 732.293 694.848 704.801 694.848 670.887C694.848 636.974 722.34 609.481 756.253 609.481C793.153 609.481 833.01 609.481 833.01 609.481V732.293H756.253Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M86.8655 265.9C40.0389 216.391 40.9431 138.1 89.5233 89.5195C138.104 40.9389 216.395 40.0348 265.904 86.8618L86.8655 265.9Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M271.219 92.1765C318.046 141.686 317.141 219.977 268.561 268.557C219.981 317.138 141.69 318.042 92.1807 271.215L271.219 92.1765Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M92.179 643.905C141.688 597.078 219.979 597.983 268.56 646.563C317.14 695.143 318.044 773.435 271.217 822.943L92.179 643.905Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M265.899 828.255C216.39 875.082 138.099 874.178 89.5186 825.597C40.9379 777.017 40.0338 698.726 86.8608 649.217L265.899 828.255Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M316.368 113.821C316.368 97.5418 322.835 81.9294 334.346 70.4187C345.857 58.908 361.469 52.4409 377.748 52.4409C377.75 52.4409 377.75 52.4409 377.751 52.4409C394.03 52.4409 409.643 58.908 421.154 70.4187C432.665 81.9294 439.132 97.5418 439.132 113.821C439.132 188.759 439.132 305.64 439.132 305.64H316.368V113.821Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M569.568 244.258C569.568 260.536 563.101 276.149 551.59 287.659C540.079 299.17 524.467 305.637 508.188 305.637C508.187 305.637 508.186 305.637 508.185 305.637C491.906 305.637 476.293 299.17 464.782 287.659C453.271 276.149 446.804 260.536 446.804 244.258C446.804 169.319 446.804 52.4385 446.804 52.4385H569.568V244.258Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M444.703 584.16H378.723C362.184 584.16 346.322 577.693 334.627 566.181C322.931 554.67 316.361 539.057 316.361 522.778C316.361 506.499 322.931 490.886 334.627 479.374C346.322 467.863 362.184 461.396 378.723 461.396H569.56C569.437 527.994 513.877 582.25 444.703 584.156V584.16Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M448.546 330.956H569.562V453.127H515.841C512.994 453.519 510.107 453.719 507.2 453.719H441.22V453.715C438.049 453.628 434.906 453.431 431.796 453.127H429.247V452.853C365.745 445.429 316.478 393.664 316.363 330.956H441.128V415.355H448.546V330.956Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M381.601 609.476V685.436C381.601 699.419 370.265 710.755 356.281 710.755C342.296 710.755 330.961 699.419 330.961 685.436C330.961 655.437 330.961 609.476 330.961 609.476H381.601Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M966.483 862.773H844.198V736.175C844.198 702.596 857.537 670.397 881.279 646.655C905.021 622.913 937.221 609.575 970.797 609.575C1004.37 609.575 1036.58 622.913 1060.32 646.655C1084.06 670.397 1097.4 702.596 1097.4 736.175V862.773H974.104V698.094H966.483V862.773Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M115.44 470.221H52.4404V330.962H305.639V470.221H238.203V522.781C238.203 539.06 231.736 554.672 220.225 566.183C208.714 577.694 193.102 584.161 176.823 584.161H176.82C160.541 584.161 144.929 577.694 133.418 566.183C121.907 554.672 115.44 539.06 115.44 522.781V470.221Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M580.286 411.98V330.956H757.525C799.476 330.956 833.484 364.964 833.484 406.916C833.484 448.867 799.476 482.876 757.525 482.876H703.049V522.775C703.049 539.054 696.582 554.666 685.071 566.177C673.56 577.688 657.948 584.155 641.669 584.155H641.665C625.387 584.155 609.775 577.688 598.263 566.177C586.753 554.666 580.286 539.054 580.286 522.775V419.576H744.865V411.98H580.286Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M906.199 452.998C890.007 452.998 874.479 446.565 863.03 435.116C851.581 423.667 845.148 408.138 845.148 391.947C845.148 391.945 845.148 391.945 845.148 391.943C845.148 375.752 851.581 360.223 863.03 348.774C874.479 337.325 890.007 330.892 906.199 330.892C980.735 330.892 1096.99 330.892 1096.99 330.892L1096.99 452.998L906.199 452.998Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M906.199 584.316C890.007 584.316 874.479 577.884 863.03 566.434C851.581 554.985 845.148 539.457 845.148 523.265C845.148 523.264 845.148 523.263 845.148 523.262C845.148 507.07 851.581 491.542 863.03 480.092C874.479 468.643 890.007 462.211 906.199 462.211C980.735 462.211 1096.99 462.211 1096.99 462.211L1096.99 584.316L906.199 584.316Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M641.107 174.543C624.916 174.543 609.387 168.111 597.938 156.661C586.489 145.212 580.057 129.684 580.057 113.492C580.057 113.491 580.057 113.49 580.057 113.489C580.057 97.2972 586.489 81.7686 597.938 70.3191C609.387 58.8702 624.916 52.4378 641.107 52.4378C715.643 52.4379 831.897 52.4379 831.897 52.4379L831.897 174.543L641.107 174.543Z" fill="#EDEDED"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M641.107 305.857C624.916 305.857 609.387 299.425 597.938 287.976C586.489 276.527 580.057 260.998 580.057 244.806C580.057 244.805 580.057 244.805 580.057 244.803C580.057 228.612 586.489 213.083 597.938 201.634C609.387 190.185 624.916 183.752 641.107 183.752C715.643 183.752 831.897 183.752 831.897 183.752L831.897 305.857L641.107 305.857Z" fill="#EDEDED"/>
+    </svg>
+  </div>
+  <div class="nav-tabs">
+    <a href="index.html" class="nav-tab">⊞ compose</a>
+    <a href="camera.html" class="nav-tab active">◉ camera</a>
+  </div>
+</nav>
+
+<main>
+
+  <div class="phone-connect">
+    <input id="phoneUrl" class="phone-url-input" type="text" placeholder="wss://your-server-ip:3000" />
+    <button class="btn btn-connect" id="connectPhoneBtn">⇢ connect phone</button>
+    <div class="phone-dot" id="phoneDot"></div>
+    <span class="phone-label" id="phoneLabel">not connected</span>
+  </div>
+
+  <div class="color-hint">
+    <span class="color-hint-label">block colors →</span>
+    <div class="swatch-item"><div class="swatch" style="background:#FE159C"></div><span>piano</span></div>
+    <div class="swatch-item"><div class="swatch" style="background:#FBEA01"></div><span>saxophone</span></div>
+    <div class="swatch-item"><div class="swatch" style="background:#0488C1"></div><span>double bass</span></div>
+    <div class="swatch-item"><div class="swatch" style="background:#E3261D"></div><span>trumpet</span></div>
+    <div class="swatch-item"><div class="swatch" style="background:#4DAD31"></div><span>flute</span></div>
+  </div>
+
+  <div class="camera-section">
+    <div class="camera-pane">
+      <div class="camera-frame" id="cameraFrame">
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <div class="camera-placeholder-icon">◉</div>
+          <div class="camera-placeholder-label">waiting for phone</div>
+        </div>
+        <video id="videoEl" autoplay playsinline muted></video>
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="flash-overlay" id="flashOverlay"></div>
+      </div>
+
+      <div class="cam-controls">
+        <button class="btn btn-capture" id="captureBtn" disabled>◎ capture</button>
+        <div class="divider"></div>
+        <button class="btn" id="clearBtn" style="display:none">✕ clear</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" style="display:none"></canvas>
+
+  <div id="emptyState" class="empty-state">
+    <div class="empty-label">connect phone then capture</div>
+    <div class="empty-sub">place colored blocks on white paper · y-position = pitch · width = duration</div>
+  </div>
+
+  <div id="compositionWrap" style="display:none" class="canvas-wrap">
+    <div class="canvas-top">
+      <div class="canvas-label">composition</div>
+      <div class="canvas-meta" id="compMeta"></div>
+    </div>
+    <canvas id="outputCanvas"></canvas>
+  </div>
+
+  <div class="play-controls" id="playControls" style="display:none">
+    <button class="btn btn-play" id="playBtn" disabled>▶ play</button>
+    <button class="btn btn-stop" id="stopBtn" disabled>■ stop</button>
+    <div class="divider"></div>
+    <button class="btn btn-export" id="exportBtn" disabled>⬇ export video</button>
+    <div class="divider"></div>
+    <button class="btn" id="clearBtn2">✕ clear</button>
+  </div>
+
+  <div class="legend-bar" id="legendBar" style="display:none">
+    <div id="legend"></div>
+  </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tone@14/build/Tone.js"></script>
+<script>
+
+const JAZZ_SCALE = ["C3","D3","Eb3","F3","G3","A3","Bb3","C4","D4","Eb4","F4","G4","A4","Bb4","C5"];
+
+const INSTRUMENTS = [
+  { name: "piano",       color: "#FE159C", octaveShift: 0,  shape: "pill",
+    baseUrl: "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/",
+    notes: ["C3","D3","E3","F3","G3","A3","B3","C4","D4","E4","F4","G4","A4","B4","C5"] },
+  { name: "saxophone",   color: "#FBEA01", octaveShift: 0, legato: true, shape: "rect",
+    baseUrl: "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/tenor_sax-mp3/",
+    notes: ["C3","D3","E3","F3","G3","A3","B3","C4","D4","E4","F4","G4","A4","B4","C5"] },
+  { name: "double bass", color: "#0488C1", octaveShift: -1, shape: "cap",
+    baseUrl: "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_bass-mp3/",
+    notes: ["C2","D2","E2","F2","G2","A2","B2","C3","D3","E3","F3","G3","A3","B3","C4"] },
+  { name: "trumpet",     color: "#E3261D", octaveShift: 0,  shape: "tab",
+    baseUrl: "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/trumpet-mp3/",
+    notes: ["C3","D3","E3","F3","G3","A3","B3","C4","D4","E4","F4","G4","A4","B4","C5"] },
+  { name: "flute",       color: "#4DAD31", octaveShift: 0, legato: true, shape: "semi",
+    baseUrl: "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/flute-mp3/",
+    notes: ["C4","D4","E4","F4","G4","A4","B4","C5","D5","E5","F5","G5","A5","B5","C6"] }
+];
+
+const COLOR_TARGETS = [
+  { instrIndex: 0, hMin: 300, hMax: 345, sMin: 0.68, lMin: 0.28, lMax: 0.74 },
+  { instrIndex: 1, hMin:  40, hMax:  70, sMin: 0.78, lMin: 0.38, lMax: 0.80 },
+  { instrIndex: 2, hMin: 185, hMax: 220, sMin: 0.55, lMin: 0.18, lMax: 0.64 },
+  { instrIndex: 3, hMin: 350, hMax:  18, sMin: 0.62, lMin: 0.24, lMax: 0.70 },
+  { instrIndex: 4, hMin:  88, hMax: 138, sMin: 0.42, lMin: 0.20, lMax: 0.64 },
+];
+
+function getNote(yMid, imgH, shift) {
+  const i = Math.round((yMid / imgH) * (JAZZ_SCALE.length - 1));
+  const base = JAZZ_SCALE[Math.max(0, Math.min(i, JAZZ_SCALE.length - 1))];
+  return shift === 0 ? base : base.replace(/(\d)/, o => String(Math.max(1, parseInt(o) + shift)));
+}
+
+function getNoteRowIndex(yMid, imgH) {
+  return Math.round((yMid / imgH) * (JAZZ_SCALE.length - 1));
+}
+
+function buildSamplerUrls(baseUrl, notes) {
+  const u = {};
+  notes.forEach(n => { u[n] = baseUrl + n.replace("#", "s") + ".mp3"; });
+  return u;
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return [h * 360, s, l];
+}
+
+function classifyPixel(r, g, b) {
+  const [h, s, l] = rgbToHsl(r, g, b);
+  for (const t of COLOR_TARGETS) {
+    if (s < t.sMin || l < t.lMin || l > t.lMax) continue;
+    const hit = t.hMin <= t.hMax
+      ? h >= t.hMin && h <= t.hMax
+      : h >= t.hMin || h <= t.hMax;
+    if (hit) return t.instrIndex;
+  }
+  return -1;
+}
+
+let samplers = [], samplersReady = false, loadedCount = 0;
+let allModules = [], activeTimeouts = [];
+let capturedImage = null;
+
+const ROWS = 15, SLOTS = 48, OUT_W = 1200, OUT_H = 480;
+const ROW_H = Math.floor((OUT_H - 2) / ROWS);
+const SLOT_W = Math.floor((OUT_W - 2) / SLOTS);
+const BLOCK_PAD = 2;
+const DUR_SLOTS = { "1n": 8, "2n": 4, "4n": 2, "8n": 1, "16n": 1 };
+
+const videoEl           = document.getElementById("videoEl");
+const cameraFrame       = document.getElementById("cameraFrame");
+const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+const flashOverlay      = document.getElementById("flashOverlay");
+const captureBtn        = document.getElementById("captureBtn");
+const captureCanvas     = document.getElementById("captureCanvas");
+const outputCanvas      = document.getElementById("outputCanvas");
+const oCtx              = outputCanvas.getContext("2d");
+const playBtn           = document.getElementById("playBtn");
+const stopBtn           = document.getElementById("stopBtn");
+const exportBtn         = document.getElementById("exportBtn");
+const clearBtn2         = document.getElementById("clearBtn2");
+const emptyState        = document.getElementById("emptyState");
+const compWrap          = document.getElementById("compositionWrap");
+const compMeta          = document.getElementById("compMeta");
+const playControls      = document.getElementById("playControls");
+const legendBar         = document.getElementById("legendBar");
+const legendEl          = document.getElementById("legend");
+const phoneDot          = document.getElementById("phoneDot");
+const phoneLabel        = document.getElementById("phoneLabel");
+const phoneUrlEl        = document.getElementById("phoneUrl");
+const connectPhoneBtn   = document.getElementById("connectPhoneBtn");
+
+const processingCanvas  = document.createElement("canvas");
+const pCtx              = processingCanvas.getContext("2d");
+
+samplers = INSTRUMENTS.map(inst =>
+  new Tone.Sampler({
+    urls: buildSamplerUrls(inst.baseUrl, inst.notes),
+    onload:  () => { if (++loadedCount === INSTRUMENTS.length) samplersReady = true; },
+    onerror: () => { if (++loadedCount === INSTRUMENTS.length) samplersReady = true; }
+  }).toDestination()
+);
+
+if (location.port === "3000") {
+  phoneUrlEl.value       = `wss://${location.hostname}:3000`;
+  phoneUrlEl.placeholder = `wss://${location.hostname}:3000`;
+}
+
+let phoneWs = null, phonePc = null;
+
+connectPhoneBtn.addEventListener("click", () => {
+  const wsUrl = phoneUrlEl.value.trim() || `wss://${location.hostname}:3000`;
+  connectToPhone(wsUrl);
+});
+
+function setPhoneStatus(text, state) {
+  phoneLabel.textContent = text;
+  phoneDot.className = "phone-dot" + (state ? " " + state : "");
+}
+
+function connectToPhone(wsUrl) {
+  if (phoneWs) { try { phoneWs.close(); } catch {} }
+  setPhoneStatus("connecting…", "waiting");
+
+  phoneWs = new WebSocket(wsUrl);
+
+  phoneWs.onopen = () => {
+    phoneWs.send(JSON.stringify({ type: "register", role: "desktop" }));
+    setPhoneStatus("waiting for phone…", "waiting");
+  };
+
+  phoneWs.onmessage = async ({ data }) => {
+    const msg = JSON.parse(data);
+
+    if (msg.type === "peer-ready") {
+      setPhoneStatus("phone ready — open phone.html", "waiting");
+    }
+
+    if (msg.type === "offer") {
+      phonePc = new RTCPeerConnection({ iceServers: [] });
+
+      phonePc.ontrack = ({ streams }) => {
+        videoEl.srcObject = streams[0];
+        cameraPlaceholder.style.display = "none";
+        cameraFrame.classList.add("live");
+        captureBtn.disabled = false;
+        setPhoneStatus("live", "live");
+      };
+
+      phonePc.onicecandidate = ({ candidate }) => {
+        if (candidate) phoneWs.send(JSON.stringify({ type: "candidate", candidate }));
+      };
+
+      await phonePc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+      const answer = await phonePc.createAnswer();
+      await phonePc.setLocalDescription(answer);
+      phoneWs.send(JSON.stringify({ type: "answer", sdp: phonePc.localDescription }));
+    }
+
+    if (msg.type === "candidate" && msg.candidate) {
+      try { await phonePc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
+    }
+
+    if (msg.type === "peer-gone") {
+      setPhoneStatus("phone disconnected", "error");
+      captureBtn.disabled = true;
+      cameraFrame.classList.remove("live");
+      cameraPlaceholder.style.display = "flex";
+    }
+  };
+
+  phoneWs.onerror = () => setPhoneStatus("server not found", "error");
+  phoneWs.onclose = () => {
+    if (phoneLabel.textContent === "connecting…") setPhoneStatus("closed", "");
+  };
+}
+
+captureBtn.addEventListener("click", captureFrame);
+
+function captureFrame() {
+  const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+  if (!vw || !vh) return;
+  captureCanvas.width  = vw;
+  captureCanvas.height = vh;
+  captureCanvas.getContext("2d").drawImage(videoEl, 0, 0, vw, vh);
+
+  flashOverlay.classList.add("flash");
+  setTimeout(() => flashOverlay.classList.remove("flash"), 120);
+
+  const img = new Image();
+  img.onload = () => processImage(img);
+  img.src = captureCanvas.toDataURL("image/png");
+}
+
+function detectBlocks(img) {
+  const SCALE = Math.min(1, 800 / Math.max(img.width, img.height));
+  const sw = Math.round(img.width  * SCALE);
+  const sh = Math.round(img.height * SCALE);
+  processingCanvas.width  = sw;
+  processingCanvas.height = sh;
+  pCtx.filter = "none";
+  pCtx.drawImage(img, 0, 0, sw, sh);
+
+  const { data } = pCtx.getImageData(0, 0, sw, sh);
+
+  const labels = new Int8Array(sw * sh).fill(-1);
+  for (let i = 0; i < sw * sh; i++) {
+    labels[i] = classifyPixel(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+  }
+
+  const MIN_RUN_PX = Math.max(3, Math.round(sw * 0.008));
+  const boxes = [[], [], [], [], []];
+
+  for (let y = 0; y < sh; y++) {
+    let runStart = 0, runInst = labels[y * sw];
+    for (let x = 1; x <= sw; x++) {
+      const cur = x < sw ? labels[y * sw + x] : -2; 
+      if (cur !== runInst) {
+        const len = x - runStart;
+        if (runInst >= 0 && len >= MIN_RUN_PX) {
+          const list = boxes[runInst];
+          let merged = false;
+          for (let bi = list.length - 1; bi >= 0; bi--) {
+            const b = list[bi];
+            if (y - b.y1 > 4) break; 
+            const overlapX = Math.min(x, b.x1) - Math.max(runStart, b.x0);
+            const minLen   = Math.min(len, b.x1 - b.x0);
+            if (overlapX >= minLen * 0.35) { 
+              b.x0 = Math.min(b.x0, runStart);
+              b.x1 = Math.max(b.x1, x);
+              b.y1 = y;
+              b.pixelCount += len;
+              merged = true;
+              break;
+            }
+          }
+          if (!merged) {
+            list.push({ x0: runStart, y0: y, x1: x, y1: y, pixelCount: len });
+          }
+        }
+        runStart = x;
+        runInst  = cur;
+      }
+    }
+  }
+
+  const MIN_PIXELS = sw * sh * 0.0008;
+  const modules = [];
+
+  for (let instrIndex = 0; instrIndex < INSTRUMENTS.length; instrIndex++) {
+    const inst = INSTRUMENTS[instrIndex];
+    const SHAPES = ["pill", "rect", "cap", "tab", "semi"];
+
+    for (const b of boxes[instrIndex]) {
+      if (b.pixelCount < MIN_PIXELS) continue;
+
+      const origX0 = b.x0 / SCALE;
+      const origY0 = b.y0 / SCALE;
+      const origX1 = b.x1 / SCALE;
+      const origY1 = b.y1 / SCALE;
+
+      const w    = origX1 - origX0;
+      const h    = origY1 - origY0;
+      const yMid = origY0 + h / 2;
+
+      const ratio = w / Math.max(h, 1);
+      let duration;
+      if      (ratio > 5.0) duration = "1n";
+      else if (ratio > 2.5) duration = "2n";
+      else if (ratio > 1.0) duration = "4n";
+      else if (ratio > 0.5) duration = "8n";
+      else                  duration = "16n";
+
+      modules.push({
+        note:            getNote(yMid, img.height, inst.octaveShift),
+        duration,
+        shape:           SHAPES[instrIndex],
+        rowIndex:        getNoteRowIndex(yMid, img.height),
+        color:           inst.color,
+        instrumentIndex: instrIndex,
+        instrumentName:  inst.name,
+        nx:              origX0 / img.width,
+        source:          "color"
+      });
+    }
+  }
+
+  modules.sort((a, b) => a.nx - b.nx);
+  return modules;
+}
+
+function processImage(img) {
+  capturedImage = img;
+  const raw = detectBlocks(img);
+  allModules = clusterModules(raw, 0.03);
+  drawOutputComposition();
+  buildLegend();
+  const has = allModules.length > 0;
+  emptyState.style.display   = has ? "none"  : "flex";
+  compWrap.style.display     = has ? "flex"  : "none";
+  playControls.style.display = has ? "flex"  : "none";
+  legendBar.style.display    = has ? "flex"  : "none";
+  playBtn.disabled   = !has;
+  exportBtn.disabled = !has;
+  compMeta.textContent = `${allModules.length} modules · camera capture`;
+}
+
+function clusterModules(modules, windowSize) {
+  if (!modules.length) return [];
+  const sorted = [...modules].sort((a, b) => a.nx - b.nx);
+  const clusters = [];
+  let group = [sorted[0]];
+  for (let i = 1; i < sorted.length; i++) {
+    const sameInst = sorted[i].instrumentIndex === group[0].instrumentIndex;
+    if (sameInst && sorted[i].nx - group[0].nx <= windowSize) {
+      group.push(sorted[i]);
+    } else {
+      clusters.push(collapseGroup(group));
+      group = [sorted[i]];
+    }
+  }
+  clusters.push(collapseGroup(group));
+  return clusters;
+}
+
+function collapseGroup(group) {
+  if (group.length === 1) return group[0];
+  const rowCounts = {};
+  for (const m of group) rowCounts[m.rowIndex] = (rowCounts[m.rowIndex] || 0) + 1;
+  const rowIndex = parseInt(Object.entries(rowCounts).sort((a, b) => b[1] - a[1])[0][0]);
+  const ORDER    = ["1n", "2n", "4n", "8n", "16n"];
+  const duration = group.map(m => m.duration).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0];
+  const rep      = { ...group[0], rowIndex, duration };
+  const scaleNote = JAZZ_SCALE[Math.max(0, Math.min(rowIndex, JAZZ_SCALE.length - 1))];
+  const shift = INSTRUMENTS[rep.instrumentIndex].octaveShift;
+  rep.note = shift === 0
+    ? scaleNote
+    : scaleNote.replace(/(\d)/, o => String(Math.max(1, parseInt(o) + shift)));
+  return rep;
+}
+
+function snapToGrid(modules) {
+  const rowOccupied = Array.from({ length: ROWS }, () => []);
+  const snapped = [];
+  for (const m of modules) {
+    const row  = Math.max(0, Math.min(ROWS - 1, m.rowIndex));
+    const span = DUR_SLOTS[m.duration] || 1;
+    let slot = Math.round(m.nx * (SLOTS - span));
+    slot = Math.max(0, Math.min(SLOTS - span, slot));
+    while (slot + span <= SLOTS && rowOccupied[row].some(([s, e]) => slot < e && slot + span > s)) {
+      slot++;
+    }
+    if (slot + span > SLOTS) continue;
+    rowOccupied[row].push([slot, slot + span]);
+    const inst = INSTRUMENTS[m.instrumentIndex];
+    snapped.push({
+      row, slotStart: slot, slotSpan: span,
+      color: inst.color,
+      shape: (["pill", "rect", "cap", "tab", "semi"])[m.instrumentIndex] || "rect",
+      note: m.note, duration: m.duration,
+      instrumentIndex: m.instrumentIndex
+    });
+  }
+  return snapped;
+}
+
+function drawOutputComposition(hi = -1) {
+  outputCanvas.width  = OUT_W;
+  outputCanvas.height = OUT_H;
+  oCtx.fillStyle = "#0a0a0a";
+  oCtx.fillRect(0, 0, OUT_W, OUT_H);
+  oCtx.strokeStyle = "#161616";
+  oCtx.lineWidth = 1;
+  for (let r = 0; r <= ROWS; r++) {
+    const y = r * ROW_H;
+    oCtx.beginPath(); oCtx.moveTo(0, y); oCtx.lineTo(OUT_W, y); oCtx.stroke();
+  }
+  const gridModules = snapToGrid(allModules);
+  gridModules.forEach((g, i) => {
+    const x = g.slotStart * SLOT_W + BLOCK_PAD;
+    const y = g.row * ROW_H + BLOCK_PAD;
+    const w = g.slotSpan * SLOT_W - BLOCK_PAD * 2;
+    const h = ROW_H - BLOCK_PAD * 2;
+    oCtx.globalAlpha = i === hi ? 1 : 0.88;
+    oCtx.fillStyle = g.color;
+    drawBlock(oCtx, x, y, w, h, g.shape);
+    if (i === hi) {
+      oCtx.globalAlpha = 1;
+      oCtx.strokeStyle = "#fff";
+      oCtx.lineWidth = 1.5;
+      oCtx.beginPath();
+      oCtx.rect(x - 1, y - 1, w + 2, h + 2);
+      oCtx.stroke();
+    }
+  });
+  oCtx.globalAlpha = 1;
+  outputCanvas._gridModules = gridModules;
+}
+
+function drawBlock(ctx, x, y, w, h, shape) {
+  const hr = h / 2;
+  ctx.beginPath();
+  if      (shape === "pill") roundRectSimple(ctx, x, y, w, h, hr);
+  else if (shape === "semi") roundRectSimple(ctx, x, y, w, h, [hr, 0, 0, hr]);
+  else if (shape === "tab")  roundRectSimple(ctx, x, y, w, h, [hr, 0, 0, 0]);
+  else if (shape === "cap")  roundRectSimple(ctx, x, y, w, h, [0, 0, 0, hr]);
+  else                       ctx.rect(x, y, w, h);
+  ctx.fill();
+}
+
+function roundRectSimple(ctx, x, y, w, h, r) {
+  const [tl, tr, br, bl] = Array.isArray(r)
+    ? r.map(v => Math.min(v, w / 2, h / 2))
+    : [r, r, r, r].map(v => Math.min(v, w / 2, h / 2));
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);      ctx.arcTo(x + w, y,     x + w, y + tr, tr);
+  ctx.lineTo(x + w, y + h - br);  ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+  ctx.lineTo(x + bl, y + h);      ctx.arcTo(x, y + h,     x, y + h - bl, y + h - bl >= y ? bl : 0);
+  ctx.lineTo(x, y + tl);          ctx.arcTo(x, y,         x + tl, y, tl);
+  ctx.closePath();
+}
+
+function buildLegend() {
+  const used = [...new Set(allModules.map(m => m.instrumentIndex))];
+  const instrHTML = used.map(i => {
+    const inst = INSTRUMENTS[i];
+    return `<div class="legend-item">
+      <canvas data-inst="${i}" width="40" height="14" style="flex-shrink:0"></canvas>
+      <span>${inst.name}</span>
+    </div>`;
+  }).join("");
+  const durs = [
+    { d: "1n", label: "whole"   },
+    { d: "2n", label: "half"    },
+    { d: "4n", label: "quarter" },
+    { d: "8n", label: "eighth"  }
+  ];
+  const durHTML = durs.map(({ d, label }) => {
+    const slots = DUR_SLOTS[d] || 1;
+    const w = Math.round((slots / DUR_SLOTS["1n"]) * 36);
+    return `<div class="legend-item">
+      <div class="legend-dur-bar" style="width:${w}px"></div>
+      <span>${label}</span>
+    </div>`;
+  }).join("");
+  legendEl.innerHTML = `
+    <div class="legend-group"><div class="legend-title">instrument</div>${instrHTML}</div>
+    <div class="legend-group"><div class="legend-title">duration</div>${durHTML}</div>`;
+  legendEl.querySelectorAll("canvas[data-inst]").forEach(c => {
+    const inst = INSTRUMENTS[parseInt(c.dataset.inst)];
+    const lCtx = c.getContext("2d");
+    lCtx.fillStyle = inst.color;
+    drawBlock(lCtx, 1, 1, 38, 12, "rect");
+  });
+}
+
+async function startPlayback() {
+  await Tone.start();
+  stopPlayback();
+  const reverb = new Tone.Reverb({ decay: 2.5, wet: 0.22 });
+  const comp   = new Tone.Compressor({ threshold: -20, ratio: 4, attack: 0.04, release: 0.25 });
+  await reverb.generate();
+  reverb.connect(comp);
+  comp.toDestination();
+  samplers.forEach(s => { s.disconnect(); s.connect(reverb); });
+
+  let time = Tone.now() + 0.3;
+  const SWING = 0.03;
+
+  allModules.forEach((m, i) => {
+    const inst    = INSTRUMENTS[m.instrumentIndex];
+    const ds      = Tone.Time(m.duration).toSeconds();
+    const nt      = time + (i % 2 === 1 ? SWING : 0);
+    const playDur = inst.legato ? ds * 0.8 * 1.35 : m.duration;
+    try { samplers[m.instrumentIndex].triggerAttackRelease(m.note, playDur, nt); } catch (e) {}
+    const delay = Math.max(0, (nt - Tone.now()) * 1000);
+    activeTimeouts.push(setTimeout(() => drawOutputComposition(i),  delay));
+    activeTimeouts.push(setTimeout(() => drawOutputComposition(-1), delay + ds * 700));
+    time += ds * 0.8;
+  });
+
+  stopBtn.disabled = false;
+  playBtn.disabled = true;
+
+  activeTimeouts.push(setTimeout(() => {
+    playBtn.disabled = false;
+    stopBtn.disabled = true;
+    drawOutputComposition(-1);
+  }, (time - Tone.now()) * 1000 + 800));
+}
+
+function stopPlayback() {
+  activeTimeouts.forEach(clearTimeout);
+  activeTimeouts = [];
+  Tone.Transport.stop();
+  Tone.Transport.cancel();
+  playBtn.disabled = allModules.length === 0;
+  stopBtn.disabled = true;
+  if (allModules.length > 0) drawOutputComposition(-1);
+}
+
+playBtn.addEventListener("click", startPlayback);
+stopBtn.addEventListener("click", stopPlayback);
+
+function doClear() {
+  stopPlayback();
+  allModules     = [];
+  capturedImage  = null;
+  oCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+  playBtn.disabled   = true;
+  exportBtn.disabled = true;
+  emptyState.style.display    = "flex";
+  compWrap.style.display      = "none";
+  playControls.style.display  = "none";
+  legendBar.style.display     = "none";
+}
+
+clearBtn2.addEventListener("click", doClear);
+
+exportBtn.addEventListener("click", async () => {
+  if (!allModules.length) return;
+  await Tone.start();
+  exportBtn.disabled = true;
+  playBtn.disabled   = true;
+
+  const audioCtx  = Tone.getContext().rawContext;
+  const audioDest = audioCtx.createMediaStreamDestination();
+  const reverb    = new Tone.Reverb({ decay: 2.5, wet: 0.22 });
+  const comp      = new Tone.Compressor({ threshold: -20, ratio: 4, attack: 0.04, release: 0.25 });
+  await reverb.generate();
+  reverb.connect(comp);
+  comp.toDestination();
+  comp.connect(audioDest);
+  samplers.forEach(s => { s.disconnect(); s.connect(reverb); });
+
+  const canvasStream = outputCanvas.captureStream(30);
+  audioDest.stream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+
+  const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+    .find(m => MediaRecorder.isTypeSupported(m)) || "video/webm";
+  const recorder = new MediaRecorder(canvasStream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  const chunks   = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.start(100);
+
+  let time = Tone.now() + 0.3;
+  const recTimeouts = [];
+
+  allModules.forEach((m, i) => {
+    const inst    = INSTRUMENTS[m.instrumentIndex];
+    const ds      = Tone.Time(m.duration).toSeconds();
+    const nt      = time + (i % 2 === 1 ? 0.03 : 0);
+    const playDur = inst.legato ? ds * 0.8 * 1.35 : m.duration;
+    try { samplers[m.instrumentIndex].triggerAttackRelease(m.note, playDur, nt); } catch (e) {}
+    const delay = Math.max(0, (nt - Tone.now()) * 1000);
+    recTimeouts.push(setTimeout(() => drawOutputComposition(i),  delay));
+    recTimeouts.push(setTimeout(() => drawOutputComposition(-1), delay + ds * 700));
+    time += ds * 0.8;
+  });
+
+  setTimeout(() => {
+    recTimeouts.forEach(clearTimeout);
+    recorder.stop();
+    drawOutputComposition(-1);
+  }, (time - Tone.now()) * 1000 + 1200);
+
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: mimeType });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href     = url;
+    a.download = "typo-jazz-camera.webm";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    exportBtn.disabled = allModules.length === 0;
+    playBtn.disabled   = allModules.length === 0;
+  };
+});
+
+</script>
+</body>
+</html>

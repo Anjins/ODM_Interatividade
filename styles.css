@@ -1,0 +1,326 @@
+@font-face {
+  font-family: 'PPValve';
+  src: url('PPValve-PlainMedium.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red:    #E3261D;
+  --blue:   #0488C1;
+  --yellow: #FBEA01;
+  --orange: #F47D21;
+  --green:  #4DAD31;
+  --pink:   #FE159C;
+  --white:  #EDEDED;
+  --black:  #0a0a0a;
+  --bg:     #0d0d0d;
+  --surface:#111111;
+  --border: #1e1e1e;
+  --muted:  #3a3a3a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'PPValve', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+nav {
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nav-logo svg { width: 200px; height: auto; }
+
+.nav-wordmark {
+  font-family: 'PPValve', sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.nav-wordmark .w-t   { color: var(--yellow); }
+.nav-wordmark .w-y   { color: var(--red); }
+.nav-wordmark .w-p   { color: var(--pink); }
+.nav-wordmark .w-o   { color: var(--orange); }
+.nav-wordmark .w-arr { color: var(--white); margin: 0 0.15em; }
+.nav-wordmark .w-j   { color: var(--green); }
+.nav-wordmark .w-a   { color: var(--blue); }
+.nav-wordmark .w-z   { color: var(--pink); }
+.nav-wordmark .w-z2  { color: var(--yellow); }
+
+main {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.1s;
+}
+
+.btn:hover:not(:disabled) { border-color: var(--white); color: var(--white); }
+.btn:disabled { opacity: 0.2; cursor: default; }
+
+.btn-add  { border-color: var(--yellow); color: var(--yellow); }
+.btn-add:hover:not(:disabled)  { background: var(--yellow); color: var(--black); }
+
+.btn-play { border-color: var(--green); color: var(--green); }
+.btn-play:hover:not(:disabled) { background: var(--green); color: var(--black); }
+
+.btn-stop { border-color: var(--red); color: var(--red); }
+.btn-stop:hover:not(:disabled) { background: var(--red); color: var(--white); }
+
+.btn-export { border-color: var(--blue); color: var(--blue); }
+.btn-export:hover:not(:disabled) { background: var(--blue); color: var(--white); }
+
+.divider { width: 1px; height: 22px; background: var(--border); margin: 0 0.2rem; }
+
+.status-pill {
+  margin-left: auto;
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.status-dot.ready   { background: var(--green); box-shadow: 0 0 5px var(--green); }
+.status-dot.loading { background: var(--yellow); animation: blink 1s ease-in-out infinite; }
+.status-dot.playing { background: var(--pink); box-shadow: 0 0 5px var(--pink); animation: blink 0.5s ease-in-out infinite; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+#imageList { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 0; }
+
+.image-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0.3rem 0.45rem 0.3rem 0;
+  transition: border-color 0.1s;
+}
+
+.chip-bar { width: 3px; height: 30px; flex-shrink: 0; }
+
+.chip-thumb {
+  width: 40px; height: 26px;
+  object-fit: cover;
+  flex-shrink: 0;
+  filter: saturate(0.5);
+}
+
+.chip-info { display: flex; flex-direction: column; gap: 1px; }
+
+.chip-name {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.6rem; color: var(--white);
+  max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.chip-instr {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.52rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+
+.chip-remove {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.58rem; padding: 0.1rem 0.3rem;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--muted); cursor: pointer; margin-left: 0.2rem; transition: all 0.1s;
+}
+.chip-remove:hover { color: var(--red); border-color: var(--red); }
+
+.canvas-wrap {
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.canvas-label {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.canvas-meta {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.6rem; letter-spacing: 0.08em; color: var(--muted);
+}
+
+#outputCanvas { display: block; width: 100%; height: auto; background: var(--black); }
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 200px; gap: 0.6rem; border: 1px dashed var(--border); cursor: pointer;
+  transition: border-color 0.15s;
+}
+.empty-state:hover { border-color: var(--muted); }
+.empty-label {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.empty-sub {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.55rem; color: var(--border);
+}
+
+.legend-bar {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.legend-group { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+
+.legend-title {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.55rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--border); margin-right: 0.2rem;
+}
+
+.legend-item { display: flex; align-items: center; gap: 0.35rem; }
+
+.legend-item span {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.62rem; color: var(--muted);
+}
+
+.legend-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.chip-mode-group {
+  display: flex;
+  gap: 2px;
+  margin: 0 0.2rem;
+}
+
+.chip-mode {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.5rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.35rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.1s;
+  line-height: 1;
+}
+
+.chip-mode:hover { border-color: var(--white); color: var(--white); }
+
+.chip-mode.active {
+  background: var(--muted);
+  color: var(--black);
+  border-color: var(--muted);
+}
+
+.density-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.density-label {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.density-val {
+  font-family: 'PPValve', sans-serif;
+  font-size: 0.62rem;
+  color: var(--muted);
+  min-width: 2.8rem;
+}
+
+input[type="range"]#densitySlider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 90px;
+  height: 2px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]#densitySlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+input[type="range"]#densitySlider:hover::-webkit-slider-thumb {
+  background: var(--white);
+}
+
+.legend-source-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.legend-dur-bar {
+  height: 10px;
+  background: var(--muted);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
